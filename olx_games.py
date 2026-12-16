@@ -30,6 +30,7 @@ CATEGORIAS = {
     "consoles": "games/consoles-de-video-game",
     "jogos": "games/jogos-de-video-game",
     "acessorios": "games/acessorios-de-video-game",
+    "notebooks": "informatica/notebooks",  # usado pelo monitor, fora do mundo games
 }
 TERMOS_PADRAO = [
     "ps5", "playstation 5", "ps4", "playstation 4", "ps3", "ps2", "playstation",

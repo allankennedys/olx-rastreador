@@ -1,5 +1,6 @@
 """Decide se um anúncio vale aviso: só consoles (inclusive com defeito), controles e
-lotes de console + jogos. Jogo avulso, carta, cabo, fonte, VR, volante etc. ficam de fora.
+lotes de console + jogos
+(e notebooks, que o monitor busca à parte com teto de preço). Jogo avulso, carta, cabo, fonte, VR, volante etc. ficam de fora.
 
 A ideia é olhar o "objeto" do anúncio, que quase sempre é a primeira palavra do
 título ("Fonte nintendo switch" é uma fonte, "Xbox 360 + 80 jogos" é um console),
@@ -48,7 +49,36 @@ DEFEITO = re.compile(r"\b(pecas|defeito|conserto|nao liga|queimad[oa]|problema|r
 ENFEITE = re.compile(r"^(?:[^\w(]+|\([^)]*\)\s*|(?:vendo|vende-?se|vende|troco|oportunidade|promocao|oferta|"
                      r"lindo|linda|novo|nova|seminovo|semi-novo|meu|minha|um|uma|o|a)\b)+")
 
+# notebooks: só o aparelho funcionando. Peça/periférico só conta no início do título,
+# porque "Notebook Dell 8GB RAM SSD com carregador" é notebook, e "Tela notebook Dell" é peça
+NOTEBOOK_VETO = re.compile(r"\b(" + "|".join([
+    r"pecas?", r"defeito", r"avariad[oa]", r"avarias?", r"conserto", r"nao liga", r"nao da video",
+    r"queimad[oa]", r"problemas?", r"retirada", r"sucata", r"no estado", r"para reparo",
+    r"sem (?:tela|hd|ssd|memoria|bateria|fonte|carregador|teclado|placa)",
+    r"tela (?:quebrada|trincada|rachada|manchada)", r"compro", r"so a (?:carcaca|tela|placa)",
+]) + r")\b")
+
+PECA_NO_INICIO = re.compile(r"(" + "|".join([
+    r"carcacas?", r"tampas?", r"dobradicas?", r"placas?", r"motherboard", r"flat", r"touchpad",
+    r"teclados?", r"telas?", r"display", r"lcd", r"led", r"carregador\w*", r"fontes?", r"baterias?",
+    r"coolers?", r"ventoinhas?", r"cabos?", r"mouses?", r"mochilas?", r"bolsas?", r"capas?", r"case",
+    r"skins?", r"peliculas?", r"suportes?", r"bases?", r"webcam", r"headset", r"fones?",
+    r"memorias?", r"ram", r"ddr[345]", r"ssd", r"hd", r"nvme", r"pen ?drive", r"adaptador\w*",
+    r"hub", r"dock\w*", r"monitor", r"impressora", r"tablet", r"ipad", r"kit", r"processador",
+    r"windows", r"formatacao", r"assistencia", r"manutencao",
+]) + r")\b")
+
 CONSOLE_BARATO = 250  # abaixo disso, "PS4 ..." fora da categoria Consoles costuma ser jogo
+
+
+def motivo_veto_notebook(titulo, objeto):
+    """A busca já é só na categoria Notebooks e com teto de preço; aqui sai o que não é o aparelho."""
+    objeto = re.sub(r"^(?:venda|vendo)\W*", "", objeto)
+    if NOTEBOOK_VETO.search(titulo):
+        return "defeito/peças"
+    if PECA_NO_INICIO.match(objeto):
+        return "peça/periférico"
+    return None
 
 
 def motivo_veto(a):
@@ -59,6 +89,8 @@ def motivo_veto(a):
     preco = a.get("preco")
     defeito = bool(DEFEITO.search(titulo))
 
+    if categoria.startswith("notebooks"):
+        return motivo_veto_notebook(titulo, objeto)
     if CONTROLE.match(objeto) and not re.search(r"\b(remoto|portao)\b", titulo):
         return None  # "Controle Xbox Pulse Red" é controle, não headset
     if categoria and "video game" not in categoria:

@@ -92,6 +92,8 @@ def main():
     p.add_argument("--max", type=int, dest="preco_max")
     p.add_argument("-p", "--paginas", type=int, default=4,
                    help="páginas por termo, da Bahia inteira; 4 cobre umas 12h nos termos mais movimentados (padrão 4)")
+    p.add_argument("--notebooks-max", type=int, default=1400,
+                   help="também avisa de notebooks até esse preço em R$; 0 desliga (padrão 1400)")
     p.add_argument("--teste", action="store_true", help="manda o anúncio mais recente para testar o bot")
     args = p.parse_args()
 
@@ -118,6 +120,23 @@ def main():
 
     if not anuncios and not (args.cidades or args.bairros):
         sys.exit("A OLX não devolveu nenhum anúncio (bloqueio do Cloudflare?)")
+
+    if args.notebooks_max and not args.teste:
+        # categoria Notebooks inteira, sem termo de busca
+        ja = {a["id"] for a in anuncios}
+        notebooks = buscar_varios(
+            [None],
+            ordem="recentes",
+            categoria="notebooks",
+            cidade="feira-de-santana" if args.so_feira else None,
+            cidades=lista(args.cidades),
+            bairros=lista(args.bairros),
+            paginas=100 if primeira_vez else args.paginas,
+            preco_max=args.notebooks_max,
+            log=log,
+        )
+        anuncios += [a for a in notebooks if a["id"] not in ja and a["preco"]]
+        anuncios.sort(key=lambda a: a["publicado_em"] or "", reverse=True)
 
     if args.teste:
         for chat_id in chats:
